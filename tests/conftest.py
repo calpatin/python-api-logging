@@ -2,12 +2,15 @@ import json
 
 import pytest
 import logging
+import time
 
 from src.core.config_loader import load_config
 from src.clients.users_client import UsersClient
 from src.clients.posts_client import PostsClient
 from src.clients.comments_client import CommentsClient
 from src.core.logger import get_logger
+
+from src.clients.albums_client import AlbumsClient
 
 
 @pytest.fixture(scope="session")
@@ -80,3 +83,40 @@ def pytest_runtest_teardown(item, nextitem):
     """
     logger = get_logger("TEST")
     logger.info(f"=== END {item.name} ===")
+
+import time
+import pytest
+
+from src.core.logger import get_logger
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_call(item):
+    marker = item.get_closest_marker("timeout")
+    if not marker:
+        yield
+        return
+
+    timeout_seconds = marker.args[0]
+    logger = get_logger("TIMEOUT")
+
+    start_time = time.time()
+    yield  # pytest runs the test HERE
+    duration = time.time() - start_time
+
+    if duration > timeout_seconds:
+        message = (
+            f"Test '{item.name}' exceeded timeout: "
+            f"{duration:.2f}s > {timeout_seconds}s"
+        )
+        logger.error(message)
+        pytest.fail(message, pytrace=False)
+
+
+@pytest.fixture
+def albums_client(config):
+    return AlbumsClient(
+        base_url=config["base_url"],
+        timeout=config["timeout"],
+    )
+
