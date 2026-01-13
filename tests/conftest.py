@@ -14,13 +14,14 @@ from src.clients.albums_client import AlbumsClient
 
 
 @pytest.fixture(scope="session")
-def config():
+def config(pytestconfig):
     """
     Session-level fixture that loads the global configuration.
 
     Returns:
         dict containing base_url, timeout, and log_level
     """
+    env = pytestconfig.getoption("--env")
     return load_config()
 
 
@@ -84,11 +85,6 @@ def pytest_runtest_teardown(item, nextitem):
     logger = get_logger("TEST")
     logger.info(f"=== END {item.name} ===")
 
-import time
-import pytest
-
-from src.core.logger import get_logger
-
 
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_call(item):
@@ -119,4 +115,13 @@ def albums_client(config):
         base_url=config["base_url"],
         timeout=config["timeout"],
     )
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--env",
+        action="store",
+        default="DEV",
+        help="Environment to run tests against (DEV, QA, PROD)",
+    )
+
 

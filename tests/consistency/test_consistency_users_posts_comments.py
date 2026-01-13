@@ -17,9 +17,10 @@ def test_user_posts_and_comments_relationship(posts_client, comments_client):
         * comment schema is valid
     """
 
+    # Choose a user
     user_id = 1
 
-    # 1) Retrieve posts for the given user_id
+    # Retrieve posts for the given user_id
     posts_response = posts_client.get_posts_by_user(user_id)
     assert posts_response.status_code == 200, (
         "Did not receive HTTP 200 for posts by user"
@@ -30,12 +31,12 @@ def test_user_posts_and_comments_relationship(posts_client, comments_client):
         f"User {user_id} has no posts in the API."
     )
 
-    # 2) Select a post from the list
+    # Select a post from the list
     first_post = posts[0]
     assert_post_schema(first_post)
     post_id = first_post["id"]
 
-    # 3) Retrieve comments for the selected post
+    # Retrieve comments for the selected post
     comments_response = comments_client.get_comments_by_post(post_id)
     assert comments_response.status_code == 200, (
         "Did not receive HTTP 200 for comments by post"
@@ -46,7 +47,7 @@ def test_user_posts_and_comments_relationship(posts_client, comments_client):
         f"Post {post_id} has no comments in the API."
     )
 
-    # 4) Verify consistency between posts and comments
+    # Verify consistency between posts and comments
     for comment in comments:
         assert_comment_schema(comment)
         assert comment["postId"] == post_id, (

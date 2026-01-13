@@ -1,5 +1,6 @@
 import logging
 import os
+from logging.handlers import RotatingFileHandler
 
 from colorama import Fore, Style, init
 from src.core.config_loader import load_config
@@ -43,27 +44,31 @@ def get_logger(name: str) -> logging.Logger:
     logger.propagate = False
 
     if not logger.handlers:
-        base_formatter = logging.Formatter(
+        formatter = logging.Formatter(
             "[%(levelname)s] %(asctime)s | %(name)s | %(message)s",
             datefmt="%Y-%m-%d %H:%M:%S",
         )
 
-        # 🔹 File: general logs (INFO, DEBUG, WARN)
-        general_handler = logging.FileHandler(
+        # 🔹 General log (DEBUG → WARNING)
+        general_handler = RotatingFileHandler(
             "logs/api_framework.log",
+            maxBytes=1_048_576,      # 1 MB
+            backupCount=5,
             encoding="utf-8",
         )
         general_handler.setLevel(logging.DEBUG)
-        general_handler.setFormatter(base_formatter)
+        general_handler.setFormatter(formatter)
         general_handler.addFilter(MaxLevelFilter(logging.WARNING))
 
-        # 🔹 File: error logs (ONLY ERROR+)
-        error_handler = logging.FileHandler(
+        # 🔹 Error log (ERROR → CRITICAL)
+        error_handler = RotatingFileHandler(
             "logs/errors.log",
+            maxBytes=1_048_576,      # 1 MB
+            backupCount=5,
             encoding="utf-8",
         )
         error_handler.setLevel(logging.ERROR)
-        error_handler.setFormatter(base_formatter)
+        error_handler.setFormatter(formatter)
 
         # 🔹 Console (colorized)
         console_handler = logging.StreamHandler()
